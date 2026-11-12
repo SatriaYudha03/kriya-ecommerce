@@ -6,7 +6,8 @@ const WEB_URL = process.env.WEB_URL || 'http://localhost:3001';
 const API_URL = process.env.API_URL || 'http://localhost:8081';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://nmlhpeqpahihfwzbqmzp.supabase.co';
-const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tbGhwZXFwYWhpaGZ3emJxbXpwIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MzMwNDMwMywiZXhwIjoyMDk4ODgwMzAzfQ.JB3UXTwMTeIL3y_6G2F_5HA2zKnG-AUQ2BGND_nPcy4';
+const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
+if (!supabaseServiceRole) throw new Error('SUPABASE_SERVICE_ROLE_KEY wajib di-set (jangan hardcode di repo)');
 
 const REST = `${supabaseUrl}/rest/v1`;
 
