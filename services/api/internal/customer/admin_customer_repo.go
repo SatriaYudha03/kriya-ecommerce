@@ -22,8 +22,8 @@ func (r *AdminCustomerRepository) GetCustomers(q, sort string, offset, limit int
 		Select(`
 			u.id, 
 			u.email, 
-			p.full_name, 
-			p.phone, 
+			COALESCE(NULLIF(p.full_name, ''), (SELECT shipping_address->>'recipient' FROM orders WHERE user_id = u.id AND shipping_address->>'recipient' IS NOT NULL AND shipping_address->>'recipient' != '' ORDER BY created_at DESC LIMIT 1)) as full_name, 
+			COALESCE(NULLIF(p.phone, ''), (SELECT shipping_address->>'phone' FROM orders WHERE user_id = u.id AND shipping_address->>'phone' IS NOT NULL AND shipping_address->>'phone' != '' ORDER BY created_at DESC LIMIT 1)) as phone, 
 			COALESCE(p.role, 'customer') as role,
 			(SELECT COUNT(*) FROM orders WHERE user_id = u.id) as orders_count,
 			(SELECT COALESCE(SUM(total), 0) FROM orders WHERE user_id = u.id AND status IN ('paid', 'processing', 'shipped', 'completed')) as total_spent,
@@ -71,8 +71,8 @@ func (r *AdminCustomerRepository) GetCustomerDetail(id string) (*AdminCustomerDe
 		Select(`
 			u.id, 
 			u.email, 
-			p.full_name, 
-			p.phone, 
+			COALESCE(NULLIF(p.full_name, ''), (SELECT shipping_address->>'recipient' FROM orders WHERE user_id = u.id AND shipping_address->>'recipient' IS NOT NULL AND shipping_address->>'recipient' != '' ORDER BY created_at DESC LIMIT 1)) as full_name, 
+			COALESCE(NULLIF(p.phone, ''), (SELECT shipping_address->>'phone' FROM orders WHERE user_id = u.id AND shipping_address->>'phone' IS NOT NULL AND shipping_address->>'phone' != '' ORDER BY created_at DESC LIMIT 1)) as phone, 
 			COALESCE(p.role, 'customer') as role,
 			(SELECT COUNT(*) FROM orders WHERE user_id = u.id) as orders_count,
 			(SELECT COALESCE(SUM(total), 0) FROM orders WHERE user_id = u.id AND status IN ('paid', 'processing', 'shipped', 'completed')) as total_spent,

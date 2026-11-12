@@ -7,7 +7,13 @@ import "strings"
 // "products/tamu-sofa-1.jpg" (lihat kontrak seed di KRIYA-MASTER.md Bagian 6),
 // jadi tidak perlu menambahkan nama bucket lagi di sini.
 func PublicImageURL(supabaseURL, storagePath string) string {
-	if supabaseURL == "" || storagePath == "" {
+	if storagePath == "" {
+		return ""
+	}
+	if strings.HasPrefix(storagePath, "http://") || strings.HasPrefix(storagePath, "https://") {
+		return storagePath
+	}
+	if supabaseURL == "" {
 		return ""
 	}
 	base := strings.TrimRight(supabaseURL, "/")
