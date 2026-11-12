@@ -36,7 +36,14 @@ func main() {
 	log.Println("koneksi DB berhasil")
 
 	r := gin.Default()
+	// Tanpa TRUSTED_PROXIES, X-Forwarded-For tidak dipercaya (cegah spoofing IP untuk
+	// melewati rate limit). Di belakang LB isi TRUSTED_PROXIES dengan IP/CIDR LB.
+	if err := r.SetTrustedProxies(cfg.TrustedProxies); err != nil {
+		log.Fatalf("TRUSTED_PROXIES tidak valid: %v", err)
+	}
 	r.Use(middleware.CORS(cfg.WebOrigin))
+	// Webhook Midtrans & healthcheck dikecualikan: traffic dari server, bukan pengguna.
+	r.Use(middleware.RateLimit(cfg.RateLimitRPS, cfg.RateLimitBurst, "/healthz", "/api/v1/healthz", "/api/v1/payments/midtrans/notification"))
 
 	r.GET("/healthz", func(c *gin.Context) {
 		c.JSON(200, httpx.Response{Data: gin.H{"status": "ok"}})

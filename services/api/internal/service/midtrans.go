@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/sha512"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -237,7 +238,7 @@ func (s *MidtransService) GetTransactionStatus(midtransOrderID string) (*Transac
 func (s *MidtransService) VerifySignature(orderID, statusCode, grossAmount, signatureKey string) bool {
 	sum := sha512.Sum512([]byte(orderID + statusCode + grossAmount + s.serverKey))
 	expected := hex.EncodeToString(sum[:])
-	return expected == signatureKey
+	return subtle.ConstantTimeCompare([]byte(expected), []byte(signatureKey)) == 1
 }
 
 // MapTransactionStatus memetakan transaction_status Midtrans ke status order KRIYA
