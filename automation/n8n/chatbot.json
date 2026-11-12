@@ -255,7 +255,7 @@
         "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
         "typeVersion": 1.3,
         "position": [
-          1560,
+          1500,
           360
         ],
         "parameters": {
@@ -282,7 +282,7 @@
         "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
         "typeVersion": 1.3,
         "position": [
-          1720,
+          1700,
           360
         ],
         "parameters": {
@@ -297,7 +297,7 @@
         "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
         "typeVersion": 1.3,
         "position": [
-          1900,
+          1920,
           360
         ],
         "parameters": {
@@ -312,7 +312,7 @@
         "type": "n8n-nodes-base.postgresTool",
         "typeVersion": 2.6,
         "position": [
-          2080,
+          2240,
           360
         ],
         "parameters": {
@@ -337,7 +337,7 @@
         "type": "n8n-nodes-base.postgresTool",
         "typeVersion": 2.6,
         "position": [
-          2260,
+          2420,
           360
         ],
         "parameters": {
@@ -362,7 +362,7 @@
         "type": "n8n-nodes-base.postgresTool",
         "typeVersion": 2.6,
         "position": [
-          2440,
+          2780,
           360
         ],
         "parameters": {
@@ -387,7 +387,7 @@
         "type": "n8n-nodes-base.postgresTool",
         "typeVersion": 2.6,
         "position": [
-          2350,
+          2600,
           360
         ],
         "parameters": {
@@ -412,7 +412,7 @@
         "type": "n8n-nodes-base.httpRequestTool",
         "typeVersion": 4.2,
         "position": [
-          2620,
+          2960,
           360
         ],
         "parameters": {
