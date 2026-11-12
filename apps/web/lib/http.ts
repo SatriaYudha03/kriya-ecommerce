@@ -2,7 +2,6 @@ import { t, type Locale } from "./i18n";
 
 export const USE_FIXTURES = process.env.NEXT_PUBLIC_USE_FIXTURES === "true";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
-const AI_URL = process.env.NEXT_PUBLIC_AI_URL ?? "";
 
 export class ApiError extends Error {
   code: string;
@@ -21,7 +20,6 @@ export function setAccessTokenGetter(fn: () => Promise<string | null>) {
 }
 
 export interface FetchOpts {
-  base?: "commerce" | "ai";
   method?: string;
   body?: unknown;
   auth?: boolean;
@@ -44,7 +42,7 @@ export interface ApiErrorBody {
 }
 
 export async function request<T>(path: string, opts: FetchOpts = {}): Promise<T> {
-  const baseUrl = opts.base === "ai" ? AI_URL : API_URL;
+  const baseUrl = API_URL;
   // Content-Type hanya bila ada body: GET dengan Content-Type application/json
   // bukan "simple request" CORS, jadi browser menambah preflight OPTIONS
   // (+1 round-trip) sebelum setiap GET ke API.

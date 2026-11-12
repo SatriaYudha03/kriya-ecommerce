@@ -16,21 +16,28 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
   refunded: "bg-gray-100 text-gray-800 hover:bg-gray-100",
 };
 
+const NORMALIZE: Record<string, OrderStatus> = {
+  delivered: "completed",
+  pending: "pending_payment",
+  awaiting_payment: "pending_payment",
+};
+
 export interface OrderStatusBadgeProps {
   status: OrderStatus;
 }
 
 export function OrderStatusBadge({ status }: OrderStatusBadgeProps) {
   const { t } = useLanguage();
+  const normalized = NORMALIZE[status] ?? status;
 
   return (
     <span
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-        STATUS_COLORS[status],
+        STATUS_COLORS[normalized] ?? "bg-neutral-100 text-neutral-800",
       )}
     >
-      {t(`after.status.${status}` as MessageKey)}
+      {STATUS_COLORS[normalized] ? t(`after.status.${normalized}` as MessageKey) : status}
     </span>
   );
 }

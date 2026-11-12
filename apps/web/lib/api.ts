@@ -6,7 +6,6 @@ export {
   getProducts,
   getProduct,
   searchProducts,
-  getSimilarProducts,
   getAdminProduct,
   createProduct,
   updateProduct,

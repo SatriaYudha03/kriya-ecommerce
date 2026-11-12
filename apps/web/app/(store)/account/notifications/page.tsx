@@ -46,7 +46,7 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl px-4 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-2xl font-bold">{t("after.notifications.title" as MessageKey)}</h1>
         <div className="flex gap-2 items-center">

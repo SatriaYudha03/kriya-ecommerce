@@ -69,28 +69,6 @@ export interface ProductDetail {
   rating_count?: number;
 }
 
-export interface SearchMeta {
-  mode: "semantic" | "keyword_fallback";
-}
-
-export interface SearchResponseItem {
-  product_id: string;
-  slug: string;
-  name: string;
-  price_min: number;
-  thumbnail_url: string;
-  score: number;
-}
-
-export interface SearchEnvelope {
-  data: SearchResponseItem[];
-  meta: SearchMeta;
-}
-
-export interface SimilarEnvelope {
-  data: SearchResponseItem[];
-}
-
 export interface Dimensions {
   width_cm: number;
   depth_cm: number;

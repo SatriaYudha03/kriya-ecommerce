@@ -185,4 +185,10 @@ export const catalogEn: typeof catalogId = {
   "adminCatalog.productForm.skuRequired": "Variant SKU is required.",
   "adminCatalog.productForm.pricePositive": "Variant price must be greater than 0.",
   "adminCatalog.productForm.stockNonNeg": "Stock cannot be negative.",
+  "search.prompt": "Type something in the search box to find furniture.",
+  "search.loading": "Searching: \"{q}\"",
+  "search.title": "Search results: \"{q}\"",
+  "search.empty.title": "No results",
+  "search.empty.hint": "Your search for \"{q}\" didn't match any product. Try a more general keyword.",
+  "search.suspense": "Loading...",
 };

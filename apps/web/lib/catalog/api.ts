@@ -4,8 +4,6 @@ import type {
   Category,
   ProductListItem,
   ProductDetail,
-  SearchEnvelope,
-  SimilarEnvelope,
   AdminProductDetail,
   CreateProductPayload,
   UpdateProductPayload,
@@ -86,27 +84,8 @@ export async function getProduct(slug: string, opts: CatalogFetchOpts = {}): Pro
   return data;
 }
 
-export async function searchProducts(q: string): Promise<SearchEnvelope> {
-  if (USE_FIXTURES) {
-    return new Promise(resolve => setTimeout(() => {
-      const qLower = q.toLowerCase();
-      const hits = fixtures.productList.filter(p => p.name.toLowerCase().includes(qLower));
-      resolve({
-        data: hits.map(h => ({ ...h, product_id: h.id, score: 1.0 })),
-        meta: { mode: "keyword_fallback" }
-      });
-    }, 500));
-  }
-  return request<SearchEnvelope>(`/ai/v1/search?q=${encodeURIComponent(q)}`, { base: "ai" });
-}
-
-export async function getSimilarProducts(id: string): Promise<SimilarEnvelope> {
-  if (USE_FIXTURES) {
-    return new Promise(resolve => setTimeout(() => resolve({
-      data: fixtures.productList.slice(0, 4).map(h => ({ ...h, product_id: h.id, score: 0.9 }))
-    }), 500));
-  }
-  return request<SimilarEnvelope>(`/ai/v1/products/${id}/similar`, { base: "ai" });
+export async function searchProducts(q: string, opts: CatalogFetchOpts = {}): Promise<ListEnvelope<ProductListItem>> {
+  return getProducts({ q }, opts);
 }
 
 export interface AdminProductsQuery {

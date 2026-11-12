@@ -1,5 +1,6 @@
 "use client";
 
+import { use } from "react";
 import { useOrder, useStoreInfo } from "@/lib/aftersales/queries";
 import { Loader2, Printer } from "lucide-react";
 import { useLanguage } from "@/components/kriya/language-provider";
@@ -10,8 +11,9 @@ const formatCurrency = (amount: number) => {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(amount);
 };
 
-export default function InvoicePage({ params }: { params: { id: string } }) {
-  const { data: order, isLoading: loadingOrder } = useOrder(params.id);
+export default function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { data: order, isLoading: loadingOrder } = useOrder(id);
   const { data: store, isLoading: loadingStore } = useStoreInfo();
   const { locale, t } = useLanguage();
 

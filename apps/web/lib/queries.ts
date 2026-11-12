@@ -4,7 +4,6 @@ export {
   useProducts,
   useProduct,
   useSearch,
-  useSimilarProducts,
 } from "./catalog/queries";
 
 export {

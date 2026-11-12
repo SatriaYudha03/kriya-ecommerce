@@ -184,4 +184,10 @@ export const catalogId = {
   "adminCatalog.productForm.skuRequired": "SKU varian wajib diisi.",
   "adminCatalog.productForm.pricePositive": "Harga varian harus lebih dari 0.",
   "adminCatalog.productForm.stockNonNeg": "Stok tidak boleh negatif.",
+  "search.prompt": "Ketik sesuatu di kotak pencarian untuk mencari furniture.",
+  "search.loading": "Mencari: \"{q}\"",
+  "search.title": "Hasil pencarian: \"{q}\"",
+  "search.empty.title": "Tidak ada hasil",
+  "search.empty.hint": "Pencarian untuk \"{q}\" tidak menemukan produk apapun. Coba kata kunci yang lebih umum.",
+  "search.suspense": "Memuat...",
 };

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getCategories, getProduct, getProducts, getRelatedProducts, getAdminProducts, searchProducts, getSimilarProducts, getAdminProduct, deleteProduct, getAdminCategories, getAdminCategory, createCategory, updateCategory, deleteCategory, getTags, getAttributes, getAdminTags, getAdminAttributes, getAdminInventory, getAdminMovements, adjustStock, type ProductsQuery, type AdminProductsQuery, type AdminInventoryQuery } from "./api";
+import { getCategories, getProduct, getProducts, getRelatedProducts, getAdminProducts, searchProducts, getAdminProduct, deleteProduct, getAdminCategories, getAdminCategory, createCategory, updateCategory, deleteCategory, getTags, getAttributes, getAdminTags, getAdminAttributes, getAdminInventory, getAdminMovements, adjustStock, type ProductsQuery, type AdminProductsQuery, type AdminInventoryQuery } from "./api";
 import { ApiError } from "../http";
 import { useLanguage } from "@/components/kriya/language-provider";
 import type { ListEnvelope } from "../http";
@@ -15,7 +15,6 @@ export const catalogKeys = {
   products: (query: ProductsQuery, locale: string) => [...catalogKeys.all, "products", query, locale] as const,
   product: (slug: string, locale: string) => [...catalogKeys.all, "product", slug, locale] as const,
   search: (q: string, locale: string) => [...catalogKeys.all, "search", q, locale] as const,
-  similar: (id: string, locale: string) => [...catalogKeys.all, "similar", id, locale] as const,
   adminProducts: (query: AdminProductsQuery) => [...catalogKeys.all, "admin-products", query] as const,
   adminProduct: (id: string) => [...catalogKeys.all, "admin-product", id] as const,
 };
@@ -68,15 +67,6 @@ export function useSearch(q: string) {
     queryKey: catalogKeys.search(q, locale),
     queryFn: () => searchProducts(q),
     enabled: Boolean(q.trim()),
-  });
-}
-
-export function useSimilarProducts(id: string) {
-  const { locale } = useLanguage();
-  return useQuery({
-    queryKey: catalogKeys.similar(id, locale),
-    queryFn: () => getSimilarProducts(id),
-    enabled: Boolean(id),
   });
 }
 

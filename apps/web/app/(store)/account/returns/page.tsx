@@ -26,11 +26,11 @@ export default function CustomerReturnsPage() {
   const [page] = useState(1);
   const { data, isLoading, isError } = useReturns(page, 10);
 
-  if (isLoading) return <div className="p-8 flex justify-center"><Loader2 className="animate-spin" /></div>;
-  if (isError) return <div className="p-8 text-center text-red-500">Error loading returns</div>;
+  if (isLoading) return <div className="mx-auto max-w-4xl px-4 py-8 flex justify-center"><Loader2 className="animate-spin" /></div>;
+  if (isError) return <div className="mx-auto max-w-4xl px-4 py-8 text-center text-red-500">Error loading returns</div>;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl px-4 py-8 space-y-6">
       <h1 className="text-2xl font-bold">{t("after.returns.title" as MessageKey)}</h1>
       
       {data?.data.length === 0 ? (
