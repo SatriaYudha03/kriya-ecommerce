@@ -1,0 +1,57 @@
+# KRIYA — Compose PRODUKSI (VPS). Dijalankan dari root repo:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Variabel dibaca dari file .env di folder yang sama (JANGAN di-commit; lihat deploy/env.prod.example).
+# Nginx di host VPS meneruskan domain ke port 127.0.0.1 di bawah; port TIDAK dibuka ke internet.
+name: kriya
+
+services:
+  api:
+    build:
+      context: ./services/api
+    image: kriya-api:${KRIYA_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL:?isi SUPABASE_DB_URL di .env}
+      SUPABASE_URL: ${SUPABASE_URL:?isi SUPABASE_URL di .env}
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:?isi SUPABASE_JWT_SECRET di .env}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:?isi MIDTRANS_SERVER_KEY di .env}
+      MIDTRANS_CLIENT_KEY: ${MIDTRANS_CLIENT_KEY:?isi MIDTRANS_CLIENT_KEY di .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?isi INTERNAL_API_KEY di .env}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://kriya.satriayudha.site}
+      RATE_LIMIT_RPS: ${RATE_LIMIT_RPS:-20}
+      RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-60}
+      # Nginx berada di host: dari dalam container ia terlihat sebagai gateway jaringan Docker.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
+    ports:
+      - "127.0.0.1:8180:8080"   # hanya bisa dijangkau dari VPS itu sendiri (Nginx)
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    networks: [kriya_net]
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        # NEXT_PUBLIC_* ditanam ke bundle saat build (bukan rahasia; terlihat oleh pengunjung).
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?isi NEXT_PUBLIC_SUPABASE_URL di .env}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?isi NEXT_PUBLIC_SUPABASE_ANON_KEY di .env}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.kriya.satriayudha.site}
+        NEXT_PUBLIC_CHAT_WEBHOOK_URL: ${NEXT_PUBLIC_CHAT_WEBHOOK_URL:-}
+        NEXT_PUBLIC_USE_FIXTURES: "false"
+    image: kriya-web:${KRIYA_TAG:-dev}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3100:3000"
+    networks: [kriya_net]
+
+networks:
+  kriya_net:
+    driver: bridge
