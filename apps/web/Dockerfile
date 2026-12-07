@@ -1,13 +1,17 @@
 # syntax=docker/dockerfile:1
-# ---- Tahap 1: dependensi (ter-cache selama package*.json tidak berubah) ----
-FROM node:22-alpine AS deps
+# ---- Dasar: Node + pnpm (proyek ini memakai pnpm-lock.yaml sebagai lockfile utama) ----
+FROM node:22-alpine AS base
+RUN npm install -g pnpm@10.28.0
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+
+# ---- Tahap 1: dependensi (ter-cache selama lockfile tidak berubah) ----
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# --frozen-lockfile: gagal bila lockfile tidak sinkron dengan package.json (perilaku seperti npm ci)
+RUN pnpm install --frozen-lockfile
 
 # ---- Tahap 2: build Next.js ----
-FROM node:22-alpine AS build
-WORKDIR /app
+FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # NEXT_PUBLIC_* DITANAM ke bundle JavaScript saat build, bukan dibaca saat container jalan.
@@ -23,7 +27,7 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_CHAT_WEBHOOK_URL=$NEXT_PUBLIC_CHAT_WEBHOOK_URL \
     NEXT_PUBLIC_USE_FIXTURES=$NEXT_PUBLIC_USE_FIXTURES \
     NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN pnpm run build
 
 # ---- Tahap 3: runtime minimal (output "standalone" dari next.config.ts) ----
 FROM node:22-alpine AS run
