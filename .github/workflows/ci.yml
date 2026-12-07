@@ -1,0 +1,87 @@
+name: CI
+
+# Berjalan di setiap Pull Request ke main (gerbang kualitas SEBELUM merge)
+# dan di setiap push ke main (memastikan hasil merge tetap sehat).
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Izin seminimal mungkin untuk GITHUB_TOKEN (prinsip least privilege).
+permissions:
+  contents: read
+
+# Push baru ke branch yang sama membatalkan run lama yang masih berjalan.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: api (go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - name: Analisis statis
+        run: go vet ./...
+      - name: Unit test
+        run: go test ./...
+
+  web:
+    name: web (lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - name: Pasang dependensi (lockfile dikunci)
+        run: pnpm install --frozen-lockfile
+      - name: ESLint
+        run: pnpm exec eslint
+
+  docker:
+    name: docker (${{ matrix.service }})
+    # Image dibuild hanya jika lint/test lulus.
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: api
+            context: services/api
+          - service: web
+            context: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (tanpa push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: false
+          # Cache layer di GitHub Actions: build berikutnya jauh lebih cepat.
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          # Nilai bohongan: hanya untuk membuktikan build berhasil (NEXT_PUBLIC_* bukan rahasia).
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy
+            NEXT_PUBLIC_API_URL=https://api.example.com
