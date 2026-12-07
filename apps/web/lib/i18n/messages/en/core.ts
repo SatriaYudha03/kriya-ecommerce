@@ -148,7 +148,7 @@ export const coreEn: typeof coreId = {
   "footer.help.track": "Track order",
   "footer.newsletter.title": "KRIYA News",
   "footer.newsletter.desc": "Room styling tips & new products, occasionally.",
-  "footer.copyright": "© 2026 KRIYA. All data is synthetic.",
+  "footer.copyright": "© 2026 KRIYA. All rights reserved.",
   "footer.midtrans": "Payment via Midtrans (sandbox mode — no real money).",
   
   // Common

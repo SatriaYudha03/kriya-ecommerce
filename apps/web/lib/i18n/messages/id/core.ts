@@ -147,7 +147,7 @@ export const coreId = {
   "footer.help.track": "Lacak pesanan",
   "footer.newsletter.title": "Kabar KRIYA",
   "footer.newsletter.desc": "Tips menata ruang & produk baru, sesekali saja.",
-  "footer.copyright": "© 2026 KRIYA. Seluruh data sintetis.",
+  "footer.copyright": "© 2026 KRIYA. Hak cipta dilindungi undang-undang.",
   "footer.midtrans": "Pembayaran via Midtrans (mode sandbox — tidak ada uang nyata).",
   
   // Common
