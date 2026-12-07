@@ -212,7 +212,7 @@ func (h *CatalogHandler) GetProduct(c *gin.Context) {
 		json.Unmarshal(p.Dimensions, &dims)
 	}
 
-	var images []ImageResponse
+	images := []ImageResponse{} // kontrak: array, bukan null
 	for _, img := range p.Images {
 		images = append(images, ImageResponse{
 			URL: storage.PublicImageURL(h.supabaseURL, img.StoragePath),
