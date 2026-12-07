@@ -66,3 +66,49 @@ jobs:
           build-args: ${{ matrix.build_args }}
           cache-from: type=gha,scope=publish-${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=publish-${{ matrix.image }}
+
+  deploy:
+    # Jalan hanya kalau kedua image (api + web) sukses dipublikasikan.
+    name: deploy (vps)
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HOST: ${{ secrets.VPS_HOST }}
+      USER_NAME: ${{ secrets.VPS_USER }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Siapkan kunci SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # Host key dipasang manual (bukan ssh-keyscan) agar tidak bisa dipalsukan di tengah jalan.
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy ke VPS
+        run: |
+          TAG="sha-${SHA:0:7}"
+          echo "Deploy tag: $TAG"
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" "export KRIYA_TAG='$TAG'; bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd ~/kriya-ecommerce
+          git pull --ff-only
+          docker compose -f docker-compose.prod.yml pull
+          docker compose -f docker-compose.prod.yml up -d
+          docker compose -f docker-compose.prod.yml ps
+          REMOTE
+
+      - name: Smoke test (cek API hidup dari luar)
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS https://api.kriya.satriayudha.site/healthz; then
+              echo; echo "OK"; exit 0
+            fi
+            echo "belum siap, coba lagi ($i/6)"; sleep 10
+          done
+          echo "Smoke test gagal"; exit 1
