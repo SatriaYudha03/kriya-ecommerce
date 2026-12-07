@@ -1,14 +1,14 @@
 # KRIYA — Compose PRODUKSI (VPS). Dijalankan dari root repo:
-#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
+# Image TIDAK dibangun di VPS: dibuat oleh GitHub Actions (publish.yml) lalu ditarik dari GHCR.
+# Versi dipilih lewat KRIYA_TAG (default: latest). Rollback = isi KRIYA_TAG dengan tag lama, mis. sha-a1b2c3d.
 # Variabel dibaca dari file .env di folder yang sama (JANGAN di-commit; lihat deploy/env.prod.example).
 # Nginx di host VPS meneruskan domain ke port 127.0.0.1 di bawah; port TIDAK dibuka ke internet.
 name: kriya
 
 services:
   api:
-    build:
-      context: ./services/api
-    image: kriya-api:${KRIYA_TAG:-dev}
+    image: ghcr.io/satriayudha03/kriya-api:${KRIYA_TAG:-latest}
     restart: unless-stopped
     environment:
       PORT: "8080"
@@ -34,16 +34,8 @@ services:
     networks: [kriya_net]
 
   web:
-    build:
-      context: ./apps/web
-      args:
-        # NEXT_PUBLIC_* ditanam ke bundle saat build (bukan rahasia; terlihat oleh pengunjung).
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?isi NEXT_PUBLIC_SUPABASE_URL di .env}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?isi NEXT_PUBLIC_SUPABASE_ANON_KEY di .env}
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.kriya.satriayudha.site}
-        NEXT_PUBLIC_CHAT_WEBHOOK_URL: ${NEXT_PUBLIC_CHAT_WEBHOOK_URL:-}
-        NEXT_PUBLIC_USE_FIXTURES: "false"
-    image: kriya-web:${KRIYA_TAG:-dev}
+    # NEXT_PUBLIC_* sudah tertanam saat build di CI (repository variables), jadi tidak perlu di sini.
+    image: ghcr.io/satriayudha03/kriya-web:${KRIYA_TAG:-latest}
     restart: unless-stopped
     depends_on:
       api:
