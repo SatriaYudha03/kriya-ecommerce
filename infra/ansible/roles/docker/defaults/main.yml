@@ -1,0 +1,4 @@
+---
+# User yang boleh menjalankan docker tanpa sudo. Ingat: grup docker ~ setara root.
+docker_users:
+  - deployer

@@ -5,3 +5,5 @@
   roles:
     - ssh_hardening
     - firewall
+    - docker
+    - nginx

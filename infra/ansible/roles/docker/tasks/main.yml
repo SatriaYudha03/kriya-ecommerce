@@ -1,0 +1,66 @@
+---
+# Docker dipasang dari repo RESMI Docker (bukan docker.io dari Ubuntu atau snap).
+- name: Pastikan folder keyring ada
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Cek apakah kunci GPG Docker sudah ada
+  ansible.builtin.stat:
+    path: /etc/apt/keyrings/docker.asc
+  register: docker_key
+
+- name: Unduh kunci GPG Docker (hanya jika belum ada)
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: "0644"
+  when: not docker_key.stat.exists
+
+# Ditulis dengan copy (bukan modul deb822_repository) agar PERSIS sama dengan format
+# resmi Docker. Modul itu menulis ulang urutan baris dan menambah X-Repolib-Name,
+# sehingga tidak pernah idempotent terhadap file yang sudah ada.
+- name: Daftarkan repo apt Docker
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/docker.sources
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: https://download.docker.com/linux/ubuntu
+      Suites: {{ ansible_facts['distribution_release'] }}
+      Components: stable
+      Signed-By: /etc/apt/keyrings/docker.asc
+  register: docker_repo
+
+- name: Perbarui indeks apt kalau repo baru saja ditambahkan
+  ansible.builtin.apt:
+    update_cache: true
+  when: docker_repo is changed
+
+- name: Pasang Docker Engine, CLI, buildx dan compose
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Pastikan service docker menyala dan aktif saat boot
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Masukkan user ke grup docker
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_users }}"

@@ -1,0 +1,6 @@
+---
+nginx_domains:
+  - kriya.satriayudha.site
+  - api.kriya.satriayudha.site
+# Nama folder sertifikat di /etc/letsencrypt/live (= domain pertama saat diterbitkan)
+nginx_cert_name: kriya.satriayudha.site

@@ -1,0 +1,72 @@
+---
+- name: Pasang nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Hapus situs default
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+# force: false = HANYA disalin kalau belum ada. Setelah certbot berjalan, file ini
+# diubah certbot (blok 443 + sertifikat); kita tidak mau menimpanya dengan versi HTTP saja.
+- name: Pasang konfigurasi situs KRIYA (hanya jika belum ada)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../deploy/nginx/kriya.conf"
+    dest: /etc/nginx/sites-available/kriya.conf
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+  notify: Reload nginx
+
+- name: Aktifkan situs KRIYA
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/kriya.conf
+    dest: /etc/nginx/sites-enabled/kriya.conf
+    state: link
+  notify: Reload nginx
+
+- name: Cek sintaks konfigurasi nginx
+  ansible.builtin.command: /usr/sbin/nginx -t
+  changed_when: false
+  check_mode: false
+
+- name: Pastikan nginx menyala dan aktif saat boot
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+
+# Satu sertifikat bisa mencakup beberapa domain dan disimpan di folder bernama domain
+# pertama. Jadi yang dicek: file sertifikatnya ada, lalu kedua domain ada di dalamnya.
+- name: Cek berkas sertifikat HTTPS
+  ansible.builtin.stat:
+    path: "/etc/letsencrypt/live/{{ nginx_cert_name }}/fullchain.pem"
+  register: nginx_cert
+
+- name: Pastikan sertifikat sudah terbit
+  ansible.builtin.assert:
+    that: nginx_cert.stat.exists
+    fail_msg: >-
+      Sertifikat {{ nginx_cert_name }} belum ada. Jalankan:
+      sudo certbot --nginx {% for d in nginx_domains %}-d {{ d }} {% endfor %}
+    success_msg: "Berkas sertifikat {{ nginx_cert_name }} ada"
+
+- name: Baca daftar domain di dalam sertifikat
+  ansible.builtin.command: >-
+    openssl x509 -in /etc/letsencrypt/live/{{ nginx_cert_name }}/fullchain.pem
+    -noout -ext subjectAltName
+  register: nginx_cert_san
+  changed_when: false
+  check_mode: false   # hanya membaca
+
+- name: Pastikan semua domain tercakup sertifikat
+  ansible.builtin.assert:
+    that: "('DNS:' ~ item) in nginx_cert_san.stdout"
+    fail_msg: "Domain {{ item }} TIDAK ada di sertifikat {{ nginx_cert_name }}"
+    success_msg: "{{ item }} tercakup sertifikat"
+    quiet: true
+  loop: "{{ nginx_domains }}"
