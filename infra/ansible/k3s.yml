@@ -1,0 +1,7 @@
+---
+# Pasang K3s (Kubernetes ringan) di server staging.
+# Satu node: control plane sekaligus menjalankan aplikasi.
+- name: Pasang K3s di staging
+  hosts: staging
+  roles:
+    - k3s_server

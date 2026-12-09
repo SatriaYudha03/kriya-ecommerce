@@ -1,0 +1,39 @@
+---
+# Playbook untuk server STAGING (container LXC yang dibuat Terraform).
+# Alur: Terraform membuat server -> Ansible mengatur isinya (file ini).
+- name: Siapkan server staging
+  hosts: staging
+  # Python belum tentu ada di container baru, jadi fakta dikumpulkan SETELAH bootstrap.
+  gather_facts: false
+  tasks:
+    - name: Pastikan Python 3 ada (Ansible butuh Python di server target)
+      # Modul raw tidak butuh Python di target; hanya mengirim perintah lewat SSH.
+      ansible.builtin.raw: >
+        test -x /usr/bin/python3 && echo ADA ||
+        (apt-get update -qq && apt-get install -y -qq python3 >/dev/null && echo DIPASANG)
+      register: bootstrap
+      changed_when: "'DIPASANG' in bootstrap.stdout"
+
+    - name: Kumpulkan fakta server
+      ansible.builtin.setup:
+
+    - name: Pasang paket dasar
+      ansible.builtin.apt:
+        name:
+          - curl
+          - ca-certificates
+          - git
+          - htop
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Tulis penanda staging di /etc/motd
+      ansible.builtin.copy:
+        dest: /etc/motd
+        content: "KRIYA STAGING - dibuat Terraform, diatur Ansible\n"
+        mode: "0644"
+
+    - name: Tampilkan versi OS
+      ansible.builtin.debug:
+        msg: "{{ ansible_distribution }} {{ ansible_distribution_version }} di {{ inventory_hostname }}"

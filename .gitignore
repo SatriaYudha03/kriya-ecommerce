@@ -71,3 +71,13 @@ id_satria_lab*
 
 # --- Konfigurasi lokal editor/agent di apps/web ---
 apps/web/.claude/
+
+# --- Kubernetes / K3s ---
+# kubeconfig berisi sertifikat klien dan kunci akses cluster. JANGAN di-commit.
+k3s.yaml
+*.kubeconfig
+kubeconfig
+kubeconfig.*
+.kube/
+# token untuk bergabung ke cluster
+node-token

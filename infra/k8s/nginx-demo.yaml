@@ -1,0 +1,41 @@
+# Aplikasi uji: 2 salinan nginx + satu Service agar bisa diakses dari luar.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-demo
+  labels:
+    app: nginx-demo
+spec:
+  replicas: 2                 # "jaga 2 pod tetap hidup"
+  selector:
+    matchLabels:
+      app: nginx-demo
+  template:
+    metadata:
+      labels:
+        app: nginx-demo
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              memory: "32Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-demo
+spec:
+  type: NodePort              # membuka port di node agar bisa diakses dari luar cluster
+  selector:
+    app: nginx-demo
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080

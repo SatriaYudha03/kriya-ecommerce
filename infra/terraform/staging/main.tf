@@ -46,8 +46,15 @@ resource "proxmox_virtual_environment_container" "staging" {
     type             = "debian"
   }
 
+  # Wajib agar K3s bisa menjalankan pod di dalam LXC (runc perlu me-mount /proc).
+  # Pengaturan ini biasanya hanya boleh oleh root@pam; bila token ditolak (403),
+  # minta dosen mengaktifkannya.
+  features {
+    nesting = true
+  }
+
   cpu {
-    cores = 1
+    cores = var.cpu_cores
   }
 
   memory {

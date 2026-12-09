@@ -1,0 +1,83 @@
+---
+- name: Pasang paket yang dibutuhkan K3s
+  ansible.builtin.apt:
+    name:
+      - curl
+      - iptables
+      - tar
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# --- Penyesuaian khusus LXC tanpa privilege ---
+- name: Buat symlink /dev/kmsg (kubelet butuh ini, LXC tidak menyediakannya)
+  ansible.builtin.command: ln -s /dev/console /dev/kmsg
+  args:
+    creates: /dev/kmsg
+
+- name: Pasang unit systemd agar /dev/kmsg dibuat ulang tiap boot
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/kmsg-fix.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Ensure /dev/kmsg exists for K3s on LXC
+      DefaultDependencies=no
+      Before=k3s.service k3s-agent.service
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/bin/sh -c 'test -e /dev/kmsg || ln -s /dev/console /dev/kmsg'
+
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Aktifkan kmsg-fix.service
+  ansible.builtin.systemd:
+    name: kmsg-fix.service
+    enabled: true
+    state: started
+    daemon_reload: true
+
+# --- Konfigurasi dan instalasi K3s ---
+- name: Siapkan direktori konfigurasi K3s
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: "0755"
+
+- name: Tulis konfigurasi K3s
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    mode: "0644"
+  notify: Restart k3s
+
+- name: Pasang K3s server (dilewati bila sudah terpasang)
+  ansible.builtin.shell: >
+    set -o pipefail &&
+    curl -sfL https://get.k3s.io |
+    INSTALL_K3S_VERSION="{{ k3s_version }}"
+    INSTALL_K3S_EXEC="server --node-ip={{ k3s_node_ip }}" sh -
+  args:
+    executable: /bin/bash
+    creates: /usr/local/bin/k3s
+
+- name: Pastikan service k3s aktif
+  ansible.builtin.systemd:
+    name: k3s
+    enabled: true
+    state: started
+
+- name: Tunggu sampai node berstatus Ready
+  ansible.builtin.command: k3s kubectl get nodes --no-headers
+  register: k3s_nodes
+  until: "' Ready' in k3s_nodes.stdout"
+  retries: 24
+  delay: 10
+  changed_when: false
+
+- name: Tampilkan status node
+  ansible.builtin.debug:
+    msg: "{{ k3s_nodes.stdout_lines }}"

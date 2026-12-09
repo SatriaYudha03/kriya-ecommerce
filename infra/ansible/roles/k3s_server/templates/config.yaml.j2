@@ -1,0 +1,11 @@
+# Dikelola Ansible. Jangan diedit manual di server.
+write-kubeconfig-mode: "0644"
+tls-san:
+  - "{{ k3s_node_ip }}"
+# Wajib di LXC tanpa privilege: kubelet tidak boleh mengubah pengaturan kernel.
+kube-apiserver-arg:
+  - "feature-gates=KubeletInUserNamespace=true"
+kube-controller-manager-arg:
+  - "feature-gates=KubeletInUserNamespace=true"
+kubelet-arg:
+  - "feature-gates=KubeletInUserNamespace=true"

@@ -37,7 +37,12 @@ variable "template_file_id" {
 
 variable "memory_mb" {
   type    = number
-  default = 512
+  default = 2048 # naik dari 512 untuk K3s (lihat fase 7)
+}
+
+variable "cpu_cores" {
+  type    = number
+  default = 2
 }
 
 variable "ssh_public_key" {
