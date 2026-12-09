@@ -1,0 +1,7 @@
+---
+# Pengaturan reverse tunnel staging -> VPS (dipakai oleh tunnel.yml)
+tunnel_user: tunnel            # user khusus di VPS, tanpa shell
+tunnel_remote_port: 18080      # port di VPS (hanya 127.0.0.1) yang meneruskan ke staging
+tunnel_target_port: 30080      # NodePort nginx-demo di K3s (sisi staging)
+tunnel_key_path: /root/.ssh/id_tunnel
+tunnel_known_hosts: /root/.ssh/known_hosts_tunnel

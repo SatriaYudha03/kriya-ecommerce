@@ -29,6 +29,25 @@
     state: link
   notify: Reload nginx
 
+# Situs staging: meneruskan ke tunnel (127.0.0.1:18080). Sama seperti situs utama:
+# hanya disalin bila belum ada, agar perubahan Certbot (blok HTTPS) tidak tertimpa.
+- name: Pasang konfigurasi situs staging (hanya jika belum ada)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../deploy/nginx/kriya-staging.conf"
+    dest: /etc/nginx/sites-available/kriya-staging.conf
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+  notify: Reload nginx
+
+- name: Aktifkan situs staging
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/kriya-staging.conf
+    dest: /etc/nginx/sites-enabled/kriya-staging.conf
+    state: link
+  notify: Reload nginx
+
 - name: Cek sintaks konfigurasi nginx
   ansible.builtin.command: /usr/sbin/nginx -t
   changed_when: false

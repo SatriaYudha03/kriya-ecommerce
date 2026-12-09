@@ -1,0 +1,146 @@
+---
+# Reverse SSH tunnel: container staging (di balik NAT lab) MENELEPON VPS,
+# lalu VPS meneruskan trafik balik ke aplikasi di staging lewat "pipa" itu.
+#
+# Urutan (4 play):
+#   1. staging : buat kunci SSH khusus tunnel (kunci privat TIDAK pernah keluar dari staging)
+#   2. VPS     : buat user 'tunnel' + izinkan kunci itu HANYA untuk membuka 1 port lokal
+#   3. staging : pin host key VPS + pasang service systemd yang menjaga tunnel tetap hidup
+#   4. VPS     : pastikan port tunnel benar-benar terbuka
+#
+# Jalankan selalu dengan -K (password sudo user deployer di VPS).
+
+- name: 1. Siapkan kunci tunnel di staging
+  hosts: staging
+  gather_facts: false
+  tags: [keygen]
+  tasks:
+    - name: Pastikan paket klien SSH terpasang
+      ansible.builtin.apt:
+        name: openssh-client
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Buat kunci SSH khusus tunnel (dilewati bila sudah ada)
+      ansible.builtin.command: >
+        ssh-keygen -t ed25519 -N "" -C kriya-staging-tunnel -f {{ tunnel_key_path }}
+      args:
+        creates: "{{ tunnel_key_path }}"
+
+    - name: Baca kunci PUBLIK (yang boleh dibagikan)
+      ansible.builtin.slurp:
+        src: "{{ tunnel_key_path }}.pub"
+      register: tunnel_pubkey_file
+
+- name: 2. Siapkan user tunnel di VPS (hak sangat terbatas)
+  hosts: vps
+  become: true
+  gather_facts: false
+  vars:
+    tunnel_pubkey: "{{ hostvars['kriya-staging'].tunnel_pubkey_file.content | b64decode | trim }}"
+  tasks:
+    - name: Buat user tunnel (tanpa shell, tanpa password)
+      ansible.builtin.user:
+        name: "{{ tunnel_user }}"
+        system: true
+        shell: /usr/sbin/nologin
+        password_lock: true
+        create_home: true
+
+    - name: Siapkan folder .ssh milik user tunnel
+      ansible.builtin.file:
+        path: "/home/{{ tunnel_user }}/.ssh"
+        state: directory
+        owner: "{{ tunnel_user }}"
+        group: "{{ tunnel_user }}"
+        mode: "0700"
+
+    - name: Izinkan kunci staging, tapi HANYA untuk membuka port tunnel
+      # restrict            = matikan semua kemampuan (shell, agent, X11, dst.)
+      # port-forwarding     = hidupkan kembali hanya port forwarding
+      # permitlisten        = hanya boleh membuka 127.0.0.1:<port> ini, bukan port lain
+      ansible.builtin.copy:
+        dest: "/home/{{ tunnel_user }}/.ssh/authorized_keys"
+        owner: "{{ tunnel_user }}"
+        group: "{{ tunnel_user }}"
+        mode: "0600"
+        content: |
+          restrict,port-forwarding,permitlisten="127.0.0.1:{{ tunnel_remote_port }}" {{ tunnel_pubkey }}
+
+    - name: Baca host key VPS (supaya staging bisa memastikan sedang menelepon VPS yang benar)
+      ansible.builtin.slurp:
+        src: /etc/ssh/ssh_host_ed25519_key.pub
+      register: vps_hostkey_file
+
+- name: 3. Pasang tunnel di staging
+  hosts: staging
+  gather_facts: false
+  vars:
+    vps_address: "{{ hostvars['satria-lab'].ansible_host }}"
+    vps_hostkey: "{{ (hostvars['satria-lab'].vps_hostkey_file.content | b64decode).split(' ')[0:2] | join(' ') }}"
+  tasks:
+    - name: Catat host key VPS (pinning, bukan sekadar percaya pada koneksi pertama)
+      ansible.builtin.copy:
+        dest: "{{ tunnel_known_hosts }}"
+        mode: "0644"
+        content: |
+          {{ vps_address }} {{ vps_hostkey }}
+      notify: Restart tunnel
+
+    - name: Pasang service systemd untuk tunnel
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/kriya-tunnel.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Reverse SSH tunnel: staging -> VPS (port {{ tunnel_remote_port }})
+          After=network-online.target
+          Wants=network-online.target
+
+          [Service]
+          # -N : tidak menjalankan perintah, hanya membuka tunnel
+          # -R : VPS 127.0.0.1:{{ tunnel_remote_port }} diteruskan ke staging 127.0.0.1:{{ tunnel_target_port }}
+          # ExitOnForwardFailure : bila port di VPS gagal dibuka, keluar (lalu dicoba lagi)
+          # ServerAlive*         : kirim "ping" tiap 30 detik agar koneksi mati terdeteksi
+          ExecStart=/usr/bin/ssh -N \
+            -i {{ tunnel_key_path }} \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile={{ tunnel_known_hosts }} \
+            -o ExitOnForwardFailure=yes \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=3 \
+            -R 127.0.0.1:{{ tunnel_remote_port }}:127.0.0.1:{{ tunnel_target_port }} \
+            {{ tunnel_user }}@{{ vps_address }}
+          Restart=always
+          RestartSec=10
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart tunnel
+
+    - name: Aktifkan dan jalankan tunnel
+      ansible.builtin.systemd:
+        name: kriya-tunnel.service
+        enabled: true
+        state: started
+        daemon_reload: true
+
+  handlers:
+    - name: Restart tunnel
+      ansible.builtin.systemd:
+        name: kriya-tunnel.service
+        state: restarted
+
+- name: 4. Verifikasi dari sisi VPS
+  hosts: vps
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Tunggu sampai port tunnel terbuka di VPS (hanya loopback)
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ tunnel_remote_port }}"
+        timeout: 40
