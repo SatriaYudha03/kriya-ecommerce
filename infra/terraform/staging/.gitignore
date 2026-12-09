@@ -1,0 +1,16 @@
+# State Terraform: berisi data rahasia dalam teks biasa
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# Variabel rahasia pribadi (token API)
+*.tfvars
+*.tfvars.json
+!terraform.tfvars.example
+
+# Cache provider (lock file .terraform.lock.hcl SENGAJA ikut di-commit)
+.terraform/
+
+# Profil VPN dan kunci
+*.ovpn
+*.key

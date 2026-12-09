@@ -34,3 +34,40 @@ docs/
 # n8n lokal (data runtime, berisi kredensial terenkripsi)
 automation/n8n/data/
 data/eval/results/
+
+# --- Infrastruktur: Terraform ---
+# State berisi data rahasia dalam teks biasa. JANGAN pernah di-commit.
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfplan
+override.tf
+override.tf.json
+.terraform/
+# Isian rahasia (token API). Hanya file contoh yang boleh masuk Git.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+# .terraform.lock.hcl SENGAJA tidak diabaikan (mengunci versi provider)
+
+# --- Infrastruktur: Ansible ---
+*.retry
+# File password vault (di luar repo, berjaga-jaga bila tersalin ke sini)
+.kriya_vault_pass
+*vault_pass*
+*vault-pass*
+# vault.yml terenkripsi BOLEH di-commit, jadi tidak diabaikan
+
+# --- Kunci & kredensial ---
+*.ovpn
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+id_satria_lab*
+*.kdbx
+
+# --- Konfigurasi lokal editor/agent di apps/web ---
+apps/web/.claude/

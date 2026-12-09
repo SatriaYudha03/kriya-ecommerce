@@ -1,0 +1,4 @@
+# Salin menjadi terraform.tfvars lalu isi. File terraform.tfvars TIDAK ikut Git (lihat .gitignore).
+pool_id           = "user<id>"
+proxmox_api_token = "user<id>@pve!terraform=ISI_SECRET_DARI_BOT_TELEGRAM"
+ssh_public_key    = "ssh-ed25519 AAAA... kriya-staging"
