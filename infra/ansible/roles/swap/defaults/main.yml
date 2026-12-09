@@ -1,0 +1,4 @@
+---
+swap_size: 2G
+swap_file: /swapfile
+swap_swappiness: 10

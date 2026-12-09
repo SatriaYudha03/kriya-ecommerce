@@ -1,0 +1,4 @@
+---
+app_user: deployer
+app_dir: /home/deployer/kriya-ecommerce
+app_repo: https://github.com/SatriaYudha03/kriya-ecommerce.git

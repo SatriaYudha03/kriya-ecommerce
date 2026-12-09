@@ -1,0 +1,35 @@
+---
+# Hanya dibuat kalau server BELUM punya swap sama sekali.
+- name: Buat berkas swap
+  ansible.builtin.command: "fallocate -l {{ swap_size }} {{ swap_file }}"
+  args:
+    creates: "{{ swap_file }}"
+  register: swap_created
+  when: ansible_facts['swaptotal_mb'] | int == 0
+
+- name: Amankan izin berkas swap (hanya root)
+  ansible.builtin.file:
+    path: "{{ swap_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when: swap_created is changed and not ansible_check_mode
+
+- name: Format dan aktifkan swap
+  ansible.builtin.shell: "mkswap {{ swap_file }} && swapon {{ swap_file }}"
+  when: swap_created is changed and not ansible_check_mode
+
+- name: Daftarkan swap di fstab agar aktif setelah reboot
+  ansible.posix.mount:
+    path: none
+    src: "{{ swap_file }}"
+    fstype: swap
+    opts: sw
+    state: present
+  when: ansible_facts['swaptotal_mb'] | int == 0
+
+- name: Kurangi kecenderungan memakai swap
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: "{{ swap_swappiness }}"
+    state: present

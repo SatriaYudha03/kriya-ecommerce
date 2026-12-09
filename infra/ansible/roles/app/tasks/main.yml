@@ -1,0 +1,27 @@
+---
+- name: Pastikan git terpasang
+  ansible.builtin.apt:
+    name: git
+    state: present
+
+# update: false = hanya kloning kalau belum ada. Pembaruan kode adalah tugas pipeline CD
+# (git pull saat deploy), bukan tugas Ansible.
+- name: Siapkan salinan repo aplikasi
+  ansible.builtin.git:
+    repo: "{{ app_repo }}"
+    dest: "{{ app_dir }}"
+    version: main
+    depth: 1
+    update: false
+  become_user: "{{ app_user }}"
+
+# Isi .env berasal dari Ansible Vault (terenkripsi di repo).
+# no_log: true WAJIB: tanpa itu, --diff akan mencetak isi rahasia ke terminal dan log.
+- name: Pasang file .env dari vault
+  ansible.builtin.copy:
+    dest: "{{ app_dir }}/.env"
+    content: "{{ kriya_env_file }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0600"
+  no_log: true
