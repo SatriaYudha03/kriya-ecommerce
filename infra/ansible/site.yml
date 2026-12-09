@@ -1,0 +1,7 @@
+---
+- name: Konfigurasi dasar VPS KRIYA
+  hosts: vps
+  become: true
+  roles:
+    - ssh_hardening
+    - firewall

@@ -1,0 +1,24 @@
+---
+- name: Pastikan ufw terpasang
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+# URUTAN PENTING: izinkan SSH SEBELUM firewall diaktifkan, kalau tidak kita terkunci.
+- name: Izinkan SSH
+  community.general.ufw:
+    rule: allow
+    name: OpenSSH
+
+- name: Izinkan port web
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ firewall_allowed_tcp_ports }}"
+
+- name: Aktifkan ufw, tolak semua lalu lintas masuk selain yang diizinkan
+  community.general.ufw:
+    state: enabled
+    default: deny
+    direction: incoming

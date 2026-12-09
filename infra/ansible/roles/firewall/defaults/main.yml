@@ -1,0 +1,5 @@
+---
+# Port TCP yang dibuka ke internet. SSH dibuka lewat profil "OpenSSH".
+firewall_allowed_tcp_ports:
+  - 80
+  - 443

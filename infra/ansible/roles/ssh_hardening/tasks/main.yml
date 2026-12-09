@@ -1,0 +1,34 @@
+---
+# Mengamankan SSH lewat drop-in file. Nama 00-hardening.conf WAJIB terbaca lebih dulu
+# daripada 00-vpsmurah.conf (OpenSSH memakai nilai PERTAMA yang dibacanya).
+- name: Pastikan pengaturan SSH aman
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config.d/00-hardening.conf
+    regexp: "^{{ item.key }}\\s"
+    line: "{{ item.key }} {{ item.value }}"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+    # Cek sintaks dulu sebelum file diganti: konfigurasi rusak = terkunci dari server.
+    validate: "/usr/sbin/sshd -t -f %s"
+  loop:
+    - { key: PermitRootLogin, value: "no" }
+    - { key: PasswordAuthentication, value: "no" }
+    - { key: KbdInteractiveAuthentication, value: "no" }
+  notify: Reload ssh
+
+- name: Baca konfigurasi SSH yang benar-benar aktif
+  ansible.builtin.command: /usr/sbin/sshd -T
+  register: sshd_effective
+  changed_when: false
+  check_mode: false   # hanya membaca, aman dijalankan juga saat --check
+
+- name: Pastikan nilai efektifnya sesuai (bukan sekadar file-nya ada)
+  ansible.builtin.assert:
+    that:
+      - "'permitrootlogin no' in sshd_effective.stdout"
+      - "'passwordauthentication no' in sshd_effective.stdout"
+      - "'kbdinteractiveauthentication no' in sshd_effective.stdout"
+    fail_msg: "Pengaturan SSH aktif TIDAK sesuai. Cek urutan file di /etc/ssh/sshd_config.d/"
+    success_msg: "SSH aman: root, password, dan keyboard-interactive semuanya mati"
